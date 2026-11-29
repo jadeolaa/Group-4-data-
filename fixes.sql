@@ -1,0 +1,18 @@
+update phenotype_test set P_Value = null where P_Value = 'NA';
+alter table phenotype_test modify P_Value double;
+update phenotype_test set P_Value = 1 where P_Value > 1;
+update gene set Gene_Symbol = Gene_Symbol_Disease where Gene_Symbol is null   and Gene_Symbol_Disease regexp '^[A-Za-z0-9-]+$'   and Gene_Symbol_Disease not like '-%'   and Gene_Symbol_Disease not like '%-';
+update gene set Gene_Symbol = 'Scg2'      where Gene_Accession_ID = 'MGI:103033'  and Gene_Symbol is null;
+update gene set Gene_Symbol = 'Ngp'       where Gene_Accession_ID = 'MGI:105983'  and Gene_Symbol is null;
+update gene set Gene_Symbol = 'Dnase1l2'  where Gene_Accession_ID = 'MGI:1913955' and Gene_Symbol is null;
+update gene set Gene_Symbol = 'Cgrrf1'    where Gene_Accession_ID = 'MGI:1916368' and Gene_Symbol is null;
+update gene set Gene_Symbol = 'Krtap17-1' where Gene_Accession_ID = 'MGI:1925164' and Gene_Symbol is null;
+update gene set Gene_Symbol = 'Acbd3'     where Gene_Accession_ID = 'MGI:2181074' and Gene_Symbol is null;
+update gene set Gene_Symbol = 'Rab40c'    where Gene_Accession_ID = 'MGI:2183454' and Gene_Symbol is null;
+update gene set Gene_Symbol = 'Gpbar1'    where Gene_Accession_ID = 'MGI:2653863' and Gene_Symbol is null;
+update gene set Gene_Symbol = 'H2-M5'     where Gene_Accession_ID = 'MGI:95917'   and Gene_Symbol is null;
+update mouse_information m join gene g on g.Gene_Accession_ID = m.Gene_Accession_ID set m.Allele_Symbol = concat(g.Gene_Symbol, substring(m.Allele_Symbol, locate('<', m.Allele_Symbol))) where locate('<', m.Allele_Symbol) > 0   and substring_index(m.Allele_Symbol, '<', 1) <> g.Gene_Symbol;
+update mouse_information set Allele_Symbol = null where trim(Allele_Symbol) in ('NA', '');
+delete m from mouse_information m join mouse_information k   on  k.Gene_Accession_ID = m.Gene_Accession_ID   and k.Allele_Symbol     <=> m.Allele_Symbol   and k.Strain_Name       <=> m.Strain_Name   and k.Mouse_Life_Stage  <=> m.Mouse_Life_Stage   and k.Mouse_Information_ID < m.Mouse_Information_ID;
+update mouse_information m join gene g on g.Gene_Accession_ID = m.Gene_Accession_ID set m.Allele_Symbol = concat(g.Gene_Symbol, substring(m.Allele_Symbol, locate('<', m.Allele_Symbol))) where locate('<', m.Allele_Symbol) > 0 and binary substring_index(m.Allele_Symbol, '<', 1) <> binary g.Gene_Symbol;
+alter table mouse_information drop column New_Suffix;
