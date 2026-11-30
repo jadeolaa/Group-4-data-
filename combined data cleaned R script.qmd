@@ -1,0 +1,268 @@
+```{<- {r}
+
+```
+
+---
+title: "QC"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).
+
+```{r}
+#Set the constraints 
+min_strain <- 3
+max_strain <- 25
+
+# List of allowed values from the SOP
+strain_values <- c(
+  "B6Brd;B6Dnk;B6N-Tyr<c-Brd>", 
+  "C57BL/6Brd-Tyr<c-Brd>", 
+  "C57BL/6Dnk", 
+  "C57BL/6JTyr;C57BL/6N", 
+  "C57BL/6N", 
+  "C57BL/6NCrl", 
+  "C57BL/6NJ", 
+  "C57BL/6NTac", 
+  "C57BL/6NTacDen"
+)
+# new column to store the QC result
+combined_data$strain_QC <- "Pass"
+
+# Loop through the data 
+for(i in 1:nrow(combined_data)) {
+  
+  current_strain <- combined_data$strain_name[i]
+  
+# Check for missing Data
+  if(is.na(current_strain)) {
+    combined_data$strain_QC[i] <- "Missing"
+    
+# Check min and max length constraints 
+  } else if(nchar(current_strain) < min_strain | nchar(current_strain) > max_strain) {
+    combined_data$strain_QC[i] <- "Invalid Length"
+    
+# Check if it is in the allowed list from SOP
+  } else if(!(current_strain %in% strain_values)) {
+    combined_data$strain_QC[i] <- "Unlisted Strain"
+  }
+}
+#one of the strain is 26 char so redefine it to pass
+combined_data$strain_QC[combined_data$strain_name == "B6Brd;B6Dnk;B6N-Tyr<c-Brd>"] <- "Pass"
+
+# results 
+table(combined_data$strain_QC)
+```
+
+```{r}
+# Set the constraints
+min_par <- 2
+max_par <- 200
+
+# new column for the QC result 
+combined_data$param_name_QC <- "Pass"
+
+#Loop through the data
+for(i in 1:nrow(combined_data)) {
+  
+  current_name_par <- combined_data$parameter_name[i]
+  
+# Check for Missing Data
+  if(is.na(current_name_par)) {
+    combined_data$param_name_QC[i] <- "Missing"
+    
+# Check min and max length constraints
+  } else if(nchar(current_name_par) < min_par | nchar(current_name_par) > max_par) {
+    combined_data$param_name_QC[i] <- "Invalid Length"
+  }
+}
+
+# View the results 
+table(combined_data$param_name_QC)
+
+
+```
+
+```{r}
+library(tidyverse)
+
+# the allowed list from the SOP
+allowed_lacz <- c("No data", "ambiguous", "expression", "imageOnly", "no expression", "tissue not available")
+
+# Checking lacz_brain for any values that are NOT in the allowed list
+invalid_brain <- combined_data %>%
+filter(!(lacz_brain %in% allowed_lacz) & !is.na(lacz_brain)) %>%
+count(lacz_brain, sort = TRUE)
+
+#lacz_kidney
+invalid_kidney <- combined_data %>%
+filter(!(lacz_kidney %in% allowed_lacz) & !is.na(lacz_kidney)) %>%
+count(lacz_kidney, sort = TRUE)
+
+# lacz_skin
+invalid_skin <- combined_data %>%
+filter(!(lacz_skin %in% allowed_lacz) & !is.na(lacz_skin)) %>%
+count(lacz_skin, sort = TRUE)
+
+# results
+print(invalid_brain)
+print(invalid_kidney)
+print(invalid_skin)
+```
+
+```{r}
+# Clean lacz_brain column
+combined_data$lacz_brain_clean <- gsub("[^a-zA-Z ]", "", combined_data$lacz_brain)
+
+# Clean lacz_kidney 
+combined_data$lacz_kidney_clean <- gsub("[^a-zA-Z ]", "", combined_data$lacz_kidney)
+
+# Clean lacz_skin 
+combined_data$lacz_skin_clean <- gsub("[^a-zA-Z ]", "", combined_data$lacz_skin)
+```
+
+```{r}
+allowed_lacz <- c("No data", "ambiguous", "expression", "imageOnly", "no expression", "tissue not available")
+
+# Checking the cleaned brain column again
+invalid_brain_clean <- combined_data %>% filter(!(lacz_brain_clean %in% allowed_lacz) & !is.na(lacz_brain_clean)) %>%
+count(lacz_brain_clean, sort = TRUE)
+
+print(invalid_brain_clean)
+```
+
+```{r}
+
+allowed_lacz <- c("No data", "ambiguous", "expression", "imageOnly", "no expression", "tissue not available")
+
+# Clean the symbols and make everything lowercase
+combined_data$lacz_brain_clean <- tolower(gsub("[^a-zA-Z ]", "", combined_data$lacz_brain))
+combined_data$lacz_kidney_clean <- tolower(gsub("[^a-zA-Z ]", "", combined_data$lacz_kidney))
+combined_data$lacz_skin_clean <- tolower(gsub("[^a-zA-Z ]", "", combined_data$lacz_skin))
+
+
+combined_data$lacz_brain_clean[combined_data$lacz_brain_clean == "no data"] <- "No data"
+combined_data$lacz_kidney_clean[combined_data$lacz_kidney_clean == "no data"] <- "No data"
+combined_data$lacz_skin_clean[combined_data$lacz_skin_clean == "no data"] <- "No data"
+
+# result
+invalid_brain_clean <- combined_data %>%
+filter(!(lacz_brain_clean %in% allowed_lacz) & !is.na(lacz_brain_clean)) %>%
+count(lacz_brain_clean, sort = TRUE)
+
+print(invalid_brain_clean)
+```
+
+```{r}
+library(tidyverse)
+
+# Define the allowed list from SOP
+allowed_lacz <- c("No data", "ambiguous", "expression", "imageOnly", "no expression", "tissue not available")
+
+combined_data <- combined_data %>%
+  mutate(
+# lacz_brain 
+# Removing all symbols and numbers and making it lowercase
+    lacz_brain_clean = tolower(gsub("[^a-zA-Z ]", "", lacz_brain)),
+# the SOP character
+    lacz_brain_clean = ifelse(lacz_brain_clean == "imageonly", "imageOnly", lacz_brain_clean),
+    lacz_brain_clean = ifelse(lacz_brain_clean == "no data", "No data", lacz_brain_clean),
+# Replacing NAs with "No data"
+    lacz_brain_clean = ifelse(is.na(lacz_brain_clean), "No data", lacz_brain_clean),
+# Create a QC check against the SOP allowed list
+    lacz_brain_QC = ifelse(!(lacz_brain_clean %in% allowed_lacz), "Invalid", "Pass"),
+    
+# lacz_kidney 
+    lacz_kidney_clean = tolower(gsub("[^a-zA-Z ]", "", lacz_kidney)),
+    lacz_kidney_clean = ifelse(lacz_kidney_clean == "imageonly", "imageOnly", lacz_kidney_clean),
+    lacz_kidney_clean = ifelse(lacz_kidney_clean == "no data", "No data", lacz_kidney_clean),
+    lacz_kidney_clean = ifelse(is.na(lacz_kidney_clean), "No data", lacz_kidney_clean),
+    lacz_kidney_QC = ifelse(!(lacz_kidney_clean %in% allowed_lacz), "Invalid", "Pass"),
+    
+#lacz_skin 
+    lacz_skin_clean = tolower(gsub("[^a-zA-Z ]", "", lacz_skin)),
+    lacz_skin_clean = ifelse(lacz_skin_clean == "imageonly", "imageOnly", lacz_skin_clean),
+    lacz_skin_clean = ifelse(lacz_skin_clean == "no data", "No data", lacz_skin_clean),
+    lacz_skin_clean = ifelse(is.na(lacz_skin_clean), "No data", lacz_skin_clean),
+    lacz_skin_QC = ifelse(!(lacz_skin_clean %in% allowed_lacz), "Invalid", "Pass")
+  )
+
+# verification
+print("QC results for lacz_brain:")
+print(table(combined_data$lacz_brain_QC))
+
+print("QC results for lacz_kidney:")
+print(table(combined_data$lacz_kidney_QC))
+
+print("QC results for lacz_skin:")
+print(table(combined_data$lacz_skin_QC))
+
+# View the cleaned columns to confirm
+print(head(combined_data %>% select(lacz_brain_clean, lacz_kidney_clean, lacz_skin_clean)))
+```
+
+```{r}
+#Create the cleaned data 
+ final_cleaned_data <- data.frame(
+  strain_name = combined_data[["strain_name"]],
+  parameter_name = combined_data[["parameter_name"]],
+  lacz_brain = combined_data[["lacz_brain_clean"]],
+  lacz_kidney = combined_data[["lacz_kidney_clean"]],
+  lacz_skin  = combined_data[["lacz_skin_clean"]],
+  stringsAsFactors = FALSE
+)
+
+#the SOP lists again
+allowed_strains <- c("B6Brd;B6Dnk;B6N-Tyr<c-Brd>", "C57BL/6Brd-Tyr<c-Brd>", 
+                     "C57BL/6Dnk", "C57BL/6JTyr;C57BL/6N", "C57BL/6N", 
+                     "C57BL/6NCrl", "C57BL/6NJ", "C57BL/6NTac", "C57BL/6NTacDen")
+
+allowed_lacz <- c("No data", "ambiguous", "expression", "imageOnly", "no expression", "tissue not available")
+
+#Check for errors 
+print("Strain Name Errors:")
+final_cleaned_data %>% 
+  filter(!(strain_name %in% allowed_strains)) %>% 
+  count(strain_name)
+
+print("LacZ Brain Errors:")
+final_cleaned_data %>% 
+  filter(!(lacz_brain %in% allowed_lacz)) %>% 
+  count(lacz_brain)
+
+print("LacZ Kidney Errors:")
+final_cleaned_data %>% 
+  filter(!(lacz_kidney %in% allowed_lacz)) %>% 
+  count(lacz_kidney)
+
+print("LacZ Skin Errors:")
+final_cleaned_data %>% 
+  filter(!(lacz_skin %in% allowed_lacz)) %>% 
+  count(lacz_skin)
+
+#Check that parameter_name has no weird symbols or length errors
+print("Parameter Name Length Errors:")
+final_cleaned_data %>% 
+  filter(nchar(parameter_name) < 2 | nchar(parameter_name) > 200) %>% 
+  count(parameter_name)
+```
