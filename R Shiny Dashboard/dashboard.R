@@ -25,7 +25,7 @@ all_gene_profiles <- read.csv(
 
 # Load knockout mouse-line data for Plot 4
 mouse_plot_data <- read.csv(
-  "mouse_plot_data.csv",
+  "mouse_plot_data_all.csv",
   stringsAsFactors = FALSE
 )
 
@@ -44,30 +44,29 @@ mouse_plot_data$mouse_line <- paste(
 
 # USER INTERFACE
 
-
 ui <- fluidPage(
-
+  
   titlePanel("DCDM Group 4 - IMPC Gene Explorer"),
-
+  
   tabsetPanel(
-
+    
     # TAB 1: GENE EXPLORER
     tabPanel(
       "Gene Explorer",
-
+      
       h3("Phenotype Associations for a Selected Gene"),
       p("Select a gene to explore its associated phenotypes."),
-
+      
       selectInput(
         "gene",
         "Select a gene:",
         choices = sort(unique(impc_data$gene_symbol))
       ),
-
+      
       textOutput("selected_gene"),
-
+      
       plotOutput("gene_plot", height = "600px"),
-
+      
       p(
         "This lollipop plot displays up to 20 unique phenotypes with the ",
         "smallest recorded p-values for the selected gene. ",
@@ -80,22 +79,22 @@ ui <- fluidPage(
         "Higher scores indicate stronger statistical evidence, not larger biological effects."
       )
     ),
-
+    
     # TAB 2: PHENOTYPE EXPLORER
     tabPanel(
       "Phenotype Explorer",
-
+      
       h3("Knockout Genes for a Selected Phenotype"),
       p("Select a phenotype to explore associated knockout genes."),
-
+      
       selectInput(
         "phenotype",
         "Select a phenotype:",
         choices = sort(unique(impc_data$parameter_name))
       ),
-
+      
       plotOutput("phenotype_plot", height = "600px"),
-
+      
       p(
         "This horizontal dot plot displays up to 20 unique knockout genes ",
         "with the smallest recorded p-values for the selected phenotype. ",
@@ -107,7 +106,7 @@ ui <- fluidPage(
         "Higher scores indicate stronger statistical evidence, not larger biological effects."
       )
     ),
-
+    
     # TAB 3: GENE CLUSTERING
     
     tabPanel(
@@ -146,7 +145,7 @@ ui <- fluidPage(
       
       uiOutput("clustering_explanation")
     ),
-
+    
     # TAB 4: KNOCKOUT MOUSE EXPLORER
     tabPanel(
       "Knockout Mouse Explorer",
@@ -219,46 +218,46 @@ server <- function(input, output) {
     }
     
   })
-
-
+  
+  
   # PLOT 1: GENE EXPLORER
-
-
+  
+  
   output$selected_gene <- renderText({
     paste("Selected gene:", input$gene)
   })
-
-
+  
+  
   output$gene_plot <- renderPlot({
-
+    
     # Get records for the selected gene
     gene_data <- impc_data[
       impc_data$gene_symbol == input$gene &
         !is.na(impc_data$p_value) &
         !is.na(impc_data$parameter_name),
     ]
-
+    
     req(nrow(gene_data) > 0)
-
+    
     # Keep the smallest p-value for each unique phenotype
     gene_data <- aggregate(
       p_value ~ parameter_name,
       data = gene_data,
       FUN = min
     )
-
+    
     # Sort from smallest to largest p-value
     gene_data <- gene_data[
       order(gene_data$p_value),
     ]
-
+    
     # Display up to 20 unique phenotypes
     gene_data <- head(gene_data, 20)
-
+    
     # Convert p-values to scores and cap at 6
     scores <- -log10(pmax(gene_data$p_value, 1e-300))
     display_scores <- pmin(scores, 6)
-
+    
     # Prepare data for the lollipop chart
     gene_data$score <- display_scores
     
@@ -319,9 +318,9 @@ server <- function(input, output) {
         legend.position = "bottom"
       )
   })
-
-
-
+  
+  
+  
   # PLOT 2: PHENOTYPE EXPLORER
   
   output$phenotype_plot <- renderPlot({
@@ -407,12 +406,12 @@ server <- function(input, output) {
         legend.position = "bottom"
       )
   })
-
-
+  
+  
   # PLOT 3: INTERACTIVE GENE CLUSTERING
   
   output$cluster_plot <- renderPlot({
-
+    
     
     # Select the clustering dataset
     point_size <- if (input$clustering_dataset == "all") 1.8 else 5
@@ -563,7 +562,7 @@ server <- function(input, output) {
     
   })
   
-
+  
   # PLOT 4: KNOCKOUT MOUSE-LINE PHENOTYPES
   
   # Adjust Plot 4 height based on the number of phenotypes
