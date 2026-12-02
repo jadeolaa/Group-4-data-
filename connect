@@ -1,7 +1,7 @@
+#try to do this first in your local r studio and adding a .gitignore to mask your username and password before commiting it to github
+
 library(shiny)
 library(ggplot2)
-library(tidyverse)
-library(DT)        # For the interactive table
 library(DBI)       # For database connection
 library(RMariaDB)  # For database connection
 
