@@ -1,0 +1,41 @@
+library(shiny)
+library(ggplot2)
+library(tidyverse)
+library(DT)        # For the interactive table
+library(DBI)       # For database connection
+library(RMariaDB)  # For database connection
+
+
+# Linking DB with CSV Fallback
+
+# We try to connect to the database. If it fails for exemple tunnel is closed, we load the CSV.
+use_live_db <- FALSE
+
+tryCatch({
+  con <- dbConnect(
+    RMariaDB::MariaDB(),
+    dbname = "database4",
+    host = "127.0.0.1",
+    port = 3307, 
+    user = "your_hpc_username",     # Replace tis part
+    password = "your_hpc_password"  # Replace tis part
+  )
+  
+  impc_data <- dbGetQuery(con, "SELECT * FROM group4_clean_data") %>%
+    rename(gene_symbol = Gene_Symbol,
+           parameter_name = Parameter_name,
+           p_value = P_Value) %>%
+    mutate(p_value = as.numeric(p_value)) %>%
+    filter(!is.na(p_value))
+  
+  dbDisconnect(con)
+  use_live_db <- TRUE
+  print("Successfully connected to the HPC Database")
+  
+}, error = function(e) {
+  print(" Database connection failed. Falling back to local CSV.")
+  impc_data <<- read.csv("impc_pvalues.csv", stringsAsFactors = FALSE)
+})
+
+# Load the clustering matrix locally
+cluster_matrix <- as.matrix(read.csv("gene_clustering_matrix.csv", row.names = 1, check.names = FALSE))
